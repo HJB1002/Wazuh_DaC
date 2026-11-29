@@ -5,6 +5,7 @@ Mỗi rule thay đổi phải có: id, level, description và ít nhất một t
 Chỉ rule mới hoặc rule có nội dung khác so với nhánh base mới bị kiểm tra.
 """
 
+import bisect
 import os
 import re
 import subprocess
@@ -32,6 +33,10 @@ CONDITION_TAGS = {
     "list", "check_diff",
 }
 
+# Dùng để tìm vị trí thẻ <rule> trong file (bỏ qua comment/CDATA/khai báo XML)
+NON_TAG_RE = re.compile(r"<!--.*?-->|<!\[CDATA\[.*?\]\]>|<\?.*?\?>", re.S)
+RULE_OPEN_RE = re.compile(r"<rule(?=[\s/>])")
+
 
 def git(*args):
     return subprocess.run(
@@ -48,11 +53,26 @@ def get_changed_rule_files():
     return [p for p in out.split("\0") if p.startswith(RULES_DIR) and p.endswith(".xml")]
 
 
+def split_preamble(content):
+    """Tách BOM + khai báo <?xml ...?> ở đầu file.
+
+    Trả về (phần còn lại, số dòng đã bị cắt) — dùng để bù lại số dòng khi
+    ElementTree báo lỗi (ET đếm dòng trên chuỗi đã bị cắt, không phải file gốc).
+    """
+    original = content
+    content = content.lstrip("\ufeff")
+    m = re.match(r"^\s*<\?xml[^>]*\?>", content)
+    if m:
+        content = content[m.end():]
+    offset = original[:len(original) - len(content)].count("\n")
+    return content, offset
+
+
 def parse_rules(content):
     """Trả về danh sách phần tử <rule>. Ném ET.ParseError nếu XML sai cú pháp."""
-    content = re.sub(r"^\s*<\?xml[^>]*\?>", "", content.lstrip("\ufeff"))
+    stripped, _ = split_preamble(content)
     # File rule của Wazuh thường có nhiều phần tử gốc (<group>...) nên cần bọc <root>
-    root = ET.fromstring(f"<root>{content}</root>")
+    root = ET.fromstring(f"<root>{stripped}</root>")
     return root.findall(".//rule")
 
 
@@ -107,10 +127,38 @@ def validate_rule(rule):
     return missing, invalid
 
 
-def report(path, label, parts):
-    line = f"[LỖI] {path} | {label} | " + " | ".join(parts)
-    # Trên GitHub Actions, ::error tạo annotation gắn vào file trong PR
-    print(f"::error file={path}::{line}" if IN_ACTIONS else f"  {line}")
+# --- Tìm số dòng của các thẻ <rule> ---------------------------------------
+def blank(s):
+    """Thay ký tự (trừ xuống dòng) bằng khoảng trắng: giữ nguyên độ dài và số dòng."""
+    return re.sub(r"[^\n]", " ", s)
+
+
+def blank_non_tags(text):
+    """Blank comment, CDATA, khai báo <?...?> để không bị nhầm là thẻ khi tìm <rule>."""
+    return NON_TAG_RE.sub(lambda m: blank(m.group(0)), text)
+
+
+def rule_lines(content):
+    """Trả về list số dòng (1-based) của từng thẻ <rule>, theo thứ tự xuất hiện."""
+    clean = blank_non_tags(content)
+    starts = [0] + [m.end() for m in re.finditer("\n", content)]
+    return [bisect.bisect_right(starts, m.start()) for m in RULE_OPEN_RE.finditer(clean)]
+
+
+# --- Báo cáo (cùng format với check_rule_xml_syntax.py) -------------------
+def emit(path, line, msg):
+    """In [LỖI] theo format thống nhất; trên GHA kèm annotation gắn đúng file/dòng."""
+    text = "[LỖI] " + " | ".join(filter(None, [
+        path, f"dòng {line}" if line else None, msg,
+    ]))
+    if IN_ACTIONS:
+        props = ",".join(filter(None, [
+            f"file={path}" if path else None,
+            f"line={line}" if line else None,
+        ]))
+        print(f"::error{' ' + props if props else ''}::{text.replace('%', '%25')}")
+    else:
+        print(f"  {text}")
 
 
 def main():
@@ -128,26 +176,40 @@ def main():
         print(f"\nĐang kiểm tra: {path}")
         try:
             with open(path, encoding="utf-8-sig") as f:
-                rules = parse_rules(f.read())
-        except ET.ParseError as e:
-            # XML hỏng thì không thể kiểm tra -> phải fail, không được bỏ qua
-            report(path, "File XML", [f"sai cú pháp XML: {e}"])
-            failed = True
-            continue
+                content = f.read()
         except (OSError, UnicodeDecodeError) as e:
-            report(path, "File", [f"không đọc được: {e}"])
+            emit(path, None, f"không đọc được file: {e}")
             failed = True
             continue
 
+        stripped, offset = split_preamble(content)
+        try:
+            rules = ET.fromstring(f"<root>{stripped}</root>").findall(".//rule")
+        except ET.ParseError as e:
+            # XML hỏng thì không thể kiểm tra -> phải fail, không được bỏ qua
+            emit(path, e.position[0] + offset, f"sai cú pháp XML: {e}")
+            failed = True
+            continue
+
+        lines = rule_lines(content)
+        if len(lines) != len(rules):
+            # Vị trí không khớp (rất hiếm) -> vẫn kiểm tra, chỉ không in số dòng
+            lines = [None] * len(rules)
+
         base = rules_in_base(path)
-        changed = [r for r in rules if canonical(r) not in base]
+        changed = [
+            (rule, lines[i])
+            for i, rule in enumerate(rules)
+            if canonical(rule) not in base
+        ]
         if not changed:
             print("  Không có rule nào thay đổi.")
             continue
 
-        for rule in changed:
+        for rule, line in changed:
             checked += 1
             missing, invalid = validate_rule(rule)
+            label = rule_label(rule)
             parts = []
             if missing:
                 parts.append("thiếu: " + ", ".join(missing))
@@ -155,9 +217,10 @@ def main():
                 parts.append("không hợp lệ: " + "; ".join(invalid))
             if parts:
                 failed = True
-                report(path, rule_label(rule), parts)
+                emit(path, line, f"{label} | " + " | ".join(parts))
             else:
-                print(f"  [OK] {rule_label(rule)}")
+                prefix = f"  (dòng {line}) " if line else "  "
+                print(f"{prefix}[OK] {label}")
 
     print(f"\nĐã kiểm tra {checked} rule thay đổi.")
     if failed:
