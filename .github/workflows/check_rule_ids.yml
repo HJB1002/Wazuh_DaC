@@ -1,9 +1,9 @@
 name: Check Rule ID Conflicts
 
 on:
-  pull_request:
-    branches: [ "main" ]
-    # paths: ["**.xml"] # Bạn có thể bỏ comment dòng này nếu chỉ muốn chạy khi có file xml thay đổi
+  workflow_run:
+    workflows: ["Check Rule Components"]
+    types: [completed]
 
 jobs:
   check-rule-ids:
