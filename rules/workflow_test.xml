@@ -1,0 +1,6 @@
+<group name="testing">
+  <rule level="20">
+    <if_sid>61603</if_sid>
+    <description></description>
+  </rule>
+</group>
