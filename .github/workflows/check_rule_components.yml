@@ -1,10 +1,9 @@
 name: Check Rule Components
 
 on:
-  pull_request:
-    branches: ["main"]
-    paths:
-      - "rules/**.xml"   # Chỉ chạy khi có file XML trong rules/ thay đổi
+  workflow_run:
+    workflows: ["Check Rule XML Syntax"]
+    types: [completed]
 
 jobs:
   check-components:
