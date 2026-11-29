@@ -1,6 +1,6 @@
 <group name="testing">
-  <rule id="100900" level="20">
-    <if_sih>61603</if_sih>
-    <description>This rule is for testing checking XML syntax workflow
-  </group>
-</rule>
+  <rule level="20">
+    <if_sid>61603</if_sid>
+    <description></description>
+  </rule>
+</group>
