@@ -1,0 +1,7 @@
+<!-- Đây là ruleset dành cho các sự kiện sysmon dành cho linux -->
+<group name="windows,sysmon,">
+  <rule id="100900" level="3">
+    <if_sid>61603</if_sid>
+    <description>This rule is for testing stuffs
+  </rule>
+</group>
