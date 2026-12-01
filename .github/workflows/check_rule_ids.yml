@@ -1,13 +1,10 @@
 name: Check Rule ID Conflicts
 
 on:
-  workflow_run:
-    workflows: ["Check Rule Components"]
-    types: [completed]
+  workflow_call:
 
 jobs:
   check-rule-ids:
-    if: github.event.workflow_run.conclusion == 'success'
     # Chuyển sang self-hosted runner
     runs-on: self-hosted
 

@@ -1,0 +1,67 @@
+name: Check On Pull Request
+
+on:
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  # Xác định PR có thay đổi file .xml trong rules/ hay không
+  changes:
+    runs-on: self-hosted
+    outputs:
+      rules: ${{ steps.filter.outputs.rules }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect rule XML changes
+        id: filter
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+
+          git fetch origin "${BASE_REF}"
+
+          if git diff --quiet --no-renames "origin/${BASE_REF}...HEAD" -- 'rules/*.xml'; then
+            echo "rules=false" >> "$GITHUB_OUTPUT"
+            echo "Không có thay đổi nào ở rules/*.xml, bỏ qua các bước kiểm tra."
+          else
+            echo "rules=true" >> "$GITHUB_OUTPUT"
+            echo "Có thay đổi ở rules/*.xml."
+          fi
+
+  xml-syntax:
+    needs: changes
+    if: needs.changes.outputs.rules == 'true'
+    uses: ./.github/workflows/check_rule_xml_syntax.yml
+
+  components:
+    needs: xml-syntax
+    uses: ./.github/workflows/check_rule_components.yml
+
+  rule-ids:
+    needs: components
+    uses: ./.github/workflows/check_rule_ids.yml
+
+  # Job tổng hợp: luôn chạy, và là job duy nhất cần đặt required trong ruleset
+  all-checks-passed:
+    name: All rule checks
+    if: always()
+    needs: [changes, xml-syntax, components, rule-ids]
+    runs-on: self-hosted
+    steps:
+      - name: Evaluate results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Kết quả các job: ${RESULTS}"
+          if [[ "$RESULTS" == *failure* || "$RESULTS" == *cancelled* ]]; then
+            echo "::error::Có bước kiểm tra thất bại hoặc bị huỷ."
+            exit 1
+          fi
