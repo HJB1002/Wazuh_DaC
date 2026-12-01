@@ -5,10 +5,3 @@
     <description>At this moment this rule right here is just for checking rule ID collision workflow</description>
   </rule>
 </group>
-
-<group name="windows,sysmon,">
-  <rule id="100901" level="3">
-    <if_sid>61603</if_sid>
-    <description>This rule is for testing stuffs
-  </rule>
-</group>
