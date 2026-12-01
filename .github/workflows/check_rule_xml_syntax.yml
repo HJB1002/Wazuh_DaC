@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: ["main"]
     paths:
-      - "rules/**.xml"   # Chạy khi có file XML trong rules/ được thêm, sửa hoặc xoá
+      - "rules/**.xml"
 
 jobs:
   check-xml-syntax:
