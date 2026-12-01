@@ -6,7 +6,7 @@
 </rule>
 
 <!-- Rule 1: Chương trình không phải shell chuẩn spawn bash interactive -->
-<rule id="100701" level="14">
+<rule id="100701" level="12">
   <if_sid>100700</if_sid>
   <field name="system.eventId">^1$</field>
   <field name="eventdata.image">bash$|/bin/bash$|/usr/bin/bash$</field>
@@ -21,7 +21,7 @@
     /usr/libexec/
   </field>
   <!-- Ưu tiên bắt parent nằm ngoài thư mục hệ thống -->
-  <field name="eventdata.parentImage">^/home/|^/tmp/|^/opt/|^/var/tmp/</field>
+  <field name="eventdata.parentImage">^/tmp/|^/opt/|^/var/tmp/</field>
   <description>Possible reverse shell: non-shell process spawned interactive bash ($(eventdata.parentImage) → $(eventdata.image))</description>
 </rule>
 
