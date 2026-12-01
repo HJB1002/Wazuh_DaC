@@ -6,7 +6,7 @@
 </rule>
 
 <!-- Rule 1: Chương trình không phải shell chuẩn spawn bash interactive -->
-<rule id="100701" level="12">
+<rule id="100701" level="14">
   <if_sid>100700</if_sid>
   <field name="system.eventId">^1$</field>
   <field name="eventdata.image">bash$|/bin/bash$|/usr/bin/bash$</field>
