@@ -1,4 +1,3 @@
-
 name: Close PR on Workflows Check Failure
 
 on:
