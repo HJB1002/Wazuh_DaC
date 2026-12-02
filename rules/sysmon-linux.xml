@@ -21,7 +21,7 @@
     /usr/libexec/
   </field>
   <!-- Ưu tiên bắt parent nằm ngoài thư mục hệ thống -->
-  <field name="eventdata.parentImage">^/tmp/|^/opt/|^/var/tmp/</field>
+  <field name="eventdata.parentImage">^/home/|^/tmp/|^/opt/|^/var/tmp/</field>
   <description>Possible reverse shell: non-shell process spawned interactive bash ($(eventdata.parentImage) → $(eventdata.image))</description>
 </rule>
 
