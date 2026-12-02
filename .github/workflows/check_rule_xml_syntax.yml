@@ -1,10 +1,7 @@
 name: Check Rule XML Syntax
 
 on:
-  pull_request:
-    branches: ["main"]
-    paths:
-      - "rules/**.xml"
+  workflow_call:
 
 jobs:
   check-xml-syntax:
