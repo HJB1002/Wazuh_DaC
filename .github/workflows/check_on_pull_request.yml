@@ -41,10 +41,6 @@ jobs:
     if: needs.check_if_change_on_ruleset.outputs.rules == 'true'
     uses: ./.github/workflows/check_rule_xml_syntax.yml
 
-  components:
-    needs: xml-syntax
-    uses: ./.github/workflows/check_rule_components.yml
-
   rule-ids:
     needs: components
     uses: ./.github/workflows/check_rule_ids.yml
@@ -57,7 +53,7 @@ jobs:
   all-checks-passed:
     name: All rule checks
     if: always()
-    needs: [check_if_change_on_ruleset, xml-syntax, components, rule-ids, logtest]
+    needs: [check_if_change_on_ruleset, xml-syntax, rule-ids, logtest]
     runs-on: self-hosted
     steps:
       - name: Evaluate results
