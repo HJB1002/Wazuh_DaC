@@ -34,7 +34,7 @@
   <description>Suspicious outbound connection: $(eventdata.image) → $(eventdata.destinationIp):$(eventdata.destinationPort)</description>
 </rule>
 <!-- Rule 3: bash được khởi tạo từ thư mục của app Java -->
-<rule id="100703" level="20">
+<rule id="100703" level="14">
   <if_sid>100700</if_sid>
   <field name="system.eventId">^1$</field>
   <field name="eventdata.image">bash$|/bin/bash$|/usr/bin/bash$|/bin/sh$|/usr/bin/sh$|/bin/dash$|/usr/bin/dash$</field>
