@@ -37,7 +37,7 @@
 <rule id="100703" level="16">
   <if_sid>100700</if_sid>
   <field name="system.eventId">^1$</field>
-  <field name="eventdata.image">bash$|/bin/bash$|/usr/bin/bash$|/bin/sh$|/usr/bin/sh$|/bin/dash$|/usr/bin/dash$</field>
+  <field name="eventdata.image">/bin/sh$|/usr/bin/sh$|/bin/dash$|/usr/bin/dash$</field>
   <field name="eventdata.commandLine">-c </field> <!-- -c đặt trưng khi sử dụng Runtime.exec -->
   <!-- Loại trừ lệnh khởi tạo shell bình thường -->
   <field name="eventdata.commandLine" negate="yes">lesspipe|dircolors|locale-check</field>
