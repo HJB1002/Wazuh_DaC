@@ -1,6 +1,0 @@
-<group name="windows,sysmon,">
-  <rule id="100800" level="0">
-    <if_sif>61603</if_sif>
-    <description>Windows Sysmon event
-  </group>
-</rule>
