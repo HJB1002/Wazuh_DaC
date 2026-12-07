@@ -1,0 +1,15 @@
+title: Rule dùng để kiểm tra workflow
+status: test
+description: Rule Sigma dùng để kiểm tra xem workflow dịch Sigma rule sang Wazuh rule có hoạt động chưa
+author: Sigma
+date: 2026-12-07
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Image|endswith: '\sigma_workflow_test.exe'
+  condition: selection
+falsepositives:
+  - Chỉ dùng để kiểm tra workflow
+level: critical
