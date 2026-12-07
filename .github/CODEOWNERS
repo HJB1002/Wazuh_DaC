@@ -1,0 +1,3 @@
+# Đặt admin làm code owner cho .github và log
+/.github/ @HJB1002
+/test/log/ @HJB1002
