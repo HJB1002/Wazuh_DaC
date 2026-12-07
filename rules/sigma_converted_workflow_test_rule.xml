@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<group name="sigma,windows,sysmon,sigma_test,">
+  <rule id="110000" level="12">
+    <!-- Sigma title: Rule dùng để kiểm tra workflow | Sigma id: - | Author: Sigma | Date: 2026-12-07 | References: - | False positives: Chỉ dùng để kiểm tra workflow | Converted with MilitiaCelestial from SigmaHQ (DRL 1.1) -->
+    <info type="comment">Sigma title: Rule dùng để kiểm tra workflow | Sigma id: - | Author: Sigma | Date: 2026-12-07 | References: - | False positives: Chỉ dùng để kiểm tra workflow | Converted with MilitiaCelestial from SigmaHQ (DRL 1.1)</info>
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i).*\\sigma_workflow_test\.exe</field>
+    <options>no_full_log</options>
+    <description>Rule dùng để kiểm tra workflow</description>
+    <group>sigma,windows,sysmon,sigma_test,</group>
+  </rule>
+</group>
