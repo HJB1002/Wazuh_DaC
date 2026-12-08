@@ -1,5 +1,5 @@
-title: Phát hiện lệnh xóa lịch sử bash
-description: Phát hiện các lệnh có chức năng xóa lịch sữ câu lệnh trong bash
+title: Bash history tampering
+description: Phát hiện các lệnh làm thay đổi hoặc xóa lịch sử câu lệnh của bash
 logsource:
  product: linux
 detection:
