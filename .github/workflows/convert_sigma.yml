@@ -11,6 +11,11 @@ on:
         description: "SID của rule Wazuh (dải 100100-119999)"
         required: true
         type: string
+      mapping_file:
+        description: "Tên file mapping overlay trong sigma/mapping/ (ví dụ: sysmon-linux.yaml). Để trống nếu không dùng overlay."
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -25,11 +30,12 @@ jobs:
       # Input luôn đi qua biến môi trường, không ghi trực tiếp vào lệnh shell
       SIGMA_FILE: ${{ inputs.sigma_file }}
       SID: ${{ inputs.sid }}
+      MAPPING_FILE: ${{ inputs.mapping_file }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Kiểm tra file Sigma, xác định tên file đầu ra và kiểm tra trùng
+      - name: Kiểm tra file Sigma, mapping (nếu có), xác định tên đầu ra và kiểm tra trùng
         run: |
           FILE="$(basename "$SIGMA_FILE")"
 
@@ -49,13 +55,30 @@ jobs:
             exit 1
           fi
 
-          # Tạo thư mục reports nếu chưa có
+          # Mapping overlay (tùy chọn)
+          MAPPING_ARGS=""
+          if [ -n "${MAPPING_FILE:-}" ]; then
+            MAP_BASENAME="$(basename "$MAPPING_FILE")"
+            MAP_PATH="sigma/mapping/$MAP_BASENAME"
+            if [ ! -f "$MAP_PATH" ]; then
+              echo "::error::Không tìm thấy file mapping $MAP_PATH."
+              echo "Các file hiện có trong thư mục sigma/mapping/:"
+              ls -1 sigma/mapping/ 2>/dev/null || echo "(thư mục sigma/mapping/ không tồn tại hoặc trống)"
+              exit 1
+            fi
+            MAPPING_ARGS="--mappings $MAP_PATH"
+            echo "Sử dụng mapping overlay: $MAP_PATH"
+          else
+            echo "Không dùng mapping overlay (built-in mapping của MilitiaCelestial)."
+          fi
+
           mkdir -p sigma/reports
 
           echo "FILE=$FILE" >> "$GITHUB_ENV"
           echo "NAME=$NAME" >> "$GITHUB_ENV"
           echo "OUT=$OUT" >> "$GITHUB_ENV"
           echo "REPORT=$REPORT" >> "$GITHUB_ENV"
+          echo "MAPPING_ARGS=$MAPPING_ARGS" >> "$GITHUB_ENV"
 
       - name: Cài Python
         uses: actions/setup-python@v5
@@ -67,12 +90,14 @@ jobs:
 
       - name: Dịch Sigma sang Wazuh XML
         run: |
+          # shellcheck disable=SC2086
           militiacelestial convert "sigma/sigma_rules/$FILE" \
             -o "$OUT" \
             --id-start "$SID" \
             --format single \
             --strict \
-            --report "$REPORT"
+            --report "$REPORT" \
+            $MAPPING_ARGS
 
       - name: Commit và push lên nhánh hiện tại
         run: |
@@ -81,11 +106,16 @@ jobs:
 
           git add "$OUT" "$REPORT"
 
-          # Chỉ commit khi thực sự có thay đổi
           if git diff --staged --quiet; then
             echo "Không có thay đổi để commit."
             exit 0
           fi
 
-          git commit -m "Convert sigma/sigma_rules/$FILE to $OUT (SID $SID) + report"
+          if [ -n "${MAPPING_ARGS:-}" ]; then
+            COMMIT_MSG="Convert sigma/sigma_rules/$FILE to $OUT (SID $SID, mapping overlay) + report"
+          else
+            COMMIT_MSG="Convert sigma/sigma_rules/$FILE to $OUT (SID $SID) + report"
+          fi
+
+          git commit -m "$COMMIT_MSG"
           git push origin "HEAD:$GITHUB_REF_NAME"
