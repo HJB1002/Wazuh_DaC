@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       sigma_file:
-        description: "Tên file Sigma trong thư mục sigma/ (ví dụ: proc_creation_x.yml)"
+        description: "Tên file Sigma trong thư mục sigma/sigma_rules/ (ví dụ: proc_creation_x.yml)"
         required: true
         type: string
       sid:
@@ -16,7 +16,6 @@ permissions:
   contents: write
 
 env:
-  # Nên ghim vào tag hoặc commit SHA cụ thể thay vì main
   MC_REF: main
 
 jobs:
@@ -34,23 +33,29 @@ jobs:
         run: |
           FILE="$(basename "$SIGMA_FILE")"
 
-          if [ ! -f "sigma/$FILE" ]; then
-            echo "::error::Không tìm thấy file sigma/$FILE. Kiểm tra lại tên file (phân biệt hoa thường, có đuôi .yml hoặc .yaml)."
-            echo "Các file hiện có trong thư mục sigma/:"
-            ls -1 sigma/ 2>/dev/null || echo "(thư mục sigma/ không tồn tại hoặc trống)"
+          if [ ! -f "sigma/sigma_rules/$FILE" ]; then
+            echo "::error::Không tìm thấy file sigma/sigma_rules/$FILE. Kiểm tra lại tên file (phân biệt hoa thường, có đuôi .yml hoặc .yaml)."
+            echo "Các file hiện có trong thư mục sigma/sigma_rules/:"
+            ls -1 sigma/sigma_rules/ 2>/dev/null || echo "(thư mục sigma/sigma_rules/ không tồn tại hoặc trống)"
             exit 1
           fi
 
           NAME="${FILE%.*}"
           OUT="rules/sigma_converted_${NAME}.xml"
+          REPORT="sigma/reports/${NAME}_report.md"
 
           if [ -e "$OUT" ]; then
             echo "::error::File $OUT đã tồn tại trong thư mục rules/. Dừng workflow để không ghi đè."
             exit 1
           fi
 
+          # Tạo thư mục reports nếu chưa có
+          mkdir -p sigma/reports
+
           echo "FILE=$FILE" >> "$GITHUB_ENV"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
           echo "OUT=$OUT" >> "$GITHUB_ENV"
+          echo "REPORT=$REPORT" >> "$GITHUB_ENV"
 
       - name: Cài Python
         uses: actions/setup-python@v5
@@ -62,16 +67,25 @@ jobs:
 
       - name: Dịch Sigma sang Wazuh XML
         run: |
-          militiacelestial convert "sigma/$FILE" \
+          militiacelestial convert "sigma/sigma_rules/$FILE" \
             -o "$OUT" \
             --id-start "$SID" \
             --format single \
-            --strict
+            --strict \
+            --report "$REPORT"
 
       - name: Commit và push lên nhánh hiện tại
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$OUT"
-          git commit -m "Convert sigma/$FILE to $OUT (SID $SID)"
+
+          git add "$OUT" "$REPORT"
+
+          # Chỉ commit khi thực sự có thay đổi
+          if git diff --staged --quiet; then
+            echo "Không có thay đổi để commit."
+            exit 0
+          fi
+
+          git commit -m "Convert sigma/sigma_rules/$FILE to $OUT (SID $SID) + report"
           git push origin "HEAD:$GITHUB_REF_NAME"
