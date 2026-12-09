@@ -1,0 +1,17 @@
+title: Check shell spawned from non-shell
+description: Phát hiện hành vi reverse shell khi một chương trình không phải shell chuẩn khởi tạo một shell tương tác.
+logsource:
+ category: process_creation
+ product: linux
+ definition: Đọc log của Sysmon
+detection:
+ legit_parentImage:
+  Parent_Image|endswith: ['bash', '/bin/bash', '/usr/bin/bash', 'sh', '/bin/sh', '/usr/bin/sh', 'dash', '/bin/dash', '/usr/bin/dash', 'zsh', '/bin/zsh', '/usr/bin/zsh', 'ksh', '/bin/ksh', '/usr/bin/ksh', '/usr/bin/sudo', '/usr/bin/su']
+
+ selection:
+  Image|endswith: ['bash', '/bin/bash', '/usr/bin/bash', 'sh', '/bin/sh', '/usr/bin/sh', 'dash', '/bin/dash', '/usr/bin/dash', 'zsh', '/bin/zsh', '/usr/bin/zsh', 'ksh', '/bin/ksh', '/usr/bin/ksh']
+  CommandLine|contains: '-i'
+ condition: selection and not legit_parentImage
+level: high
+tags:
+ - attack.t1059.004
