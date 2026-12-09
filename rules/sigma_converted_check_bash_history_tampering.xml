@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<group name="sigma,linux,">
+  <rule id="110002" level="6">
+    <!-- Sigma title: Bash history tampering | Sigma id: - | Author: - | Date: - | References: - | False positives: - | Converted with MilitiaCelestial from SigmaHQ (DRL 1.1) -->
+    <info type="comment">Sigma title: Bash history tampering | Sigma id: - | Author: - | Date: - | References: - | False positives: - | Converted with MilitiaCelestial from SigmaHQ (DRL 1.1)</info>
+    <decoded_as>syslog</decoded_as>
+    <field name="CommandLine" type="pcre2">(?i)(?:.*rm .*bash_history.*|.*echo "" &gt; .*bash_history.*|.*truncate -s0 .*bash_history.*|.*history -c.*|.*history -w.*)</field>
+    <options>no_full_log</options>
+    <description>Bash history tampering</description>
+    <group>sigma,linux,</group>
+  </rule>
+</group>
