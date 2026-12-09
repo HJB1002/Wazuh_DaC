@@ -12,5 +12,6 @@ detection:
   Image|endswith: ['bash', '/bin/bash', '/usr/bin/bash', 'sh', '/bin/sh', '/usr/bin/sh', 'dash', '/bin/dash', '/usr/bin/dash', 'zsh', '/bin/zsh', '/usr/bin/zsh', 'ksh', '/bin/ksh', '/usr/bin/ksh']
   CommandLine|contains: '-i'
  condition: selection and not legit_parentImage
+level: high
 tags:
  - attack.t1059.004
