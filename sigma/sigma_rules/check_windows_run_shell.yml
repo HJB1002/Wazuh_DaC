@@ -7,7 +7,7 @@ detection:
   selection_1:
    Image|contains: powershell
   selection_2:
-   Image|contains: cmd
+   OriginalFileName|endswith: PowerShell.exe
   condition: 1 of selection_*
 level: medium
 tags:
