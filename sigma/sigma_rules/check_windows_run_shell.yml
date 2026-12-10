@@ -4,11 +4,11 @@ logsource:
  category: process_creation
  product: windows
  detection:
-  selection_1:
-   Image|contains: powershell
-  selection_2:
-   Image|contains: cmd
-  condition: selection_1 or selection_2
+  selection:
+   Image|contains:
+    - powershell
+    - cmd
+  condition: selection
 level: medium
 tags:
  - attack.t1059
