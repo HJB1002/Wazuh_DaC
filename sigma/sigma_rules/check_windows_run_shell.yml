@@ -8,7 +8,7 @@ logsource:
    Image|contains: powershell
   selection_2:
    Image|contains: cmd
-  condition: selection
+  condition: 1 of selection*
 level: medium
 tags:
  - attack.t1059
