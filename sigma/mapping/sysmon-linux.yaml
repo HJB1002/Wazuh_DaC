@@ -1,0 +1,171 @@
+# MilitiaCelestial overlay mapping for Sysmon for Linux
+# Decoder: sysmon-linux (0xbad53c / community)
+# Field names = <order> values from the decoder (no data. prefix in Wazuh rules)
+
+logsources:
+  # Generic Sysmon for Linux (mọi EventID)
+  - id: linux-sysmon
+    product: linux
+    service: sysmon
+    groups: [sigma, linux, sysmon]
+    entry:
+      decoded_as: "sysmon-linux"
+
+  # Event ID 1 — Process Create
+  - id: linux-sysmon-process-creation
+    product: linux
+    category: process_creation
+    groups: [sigma, linux, sysmon]
+    entry:
+      decoded_as: "sysmon-linux"
+      fields:
+        system.eventId: "^1$"
+
+  # Event ID 3 — Network connection
+  - id: linux-sysmon-network
+    product: linux
+    category: network_connection
+    groups: [sigma, linux, sysmon]
+    entry:
+      decoded_as: "sysmon-linux"
+      fields:
+        system.eventId: "^3$"
+
+  # Event ID 5 — Process Terminate
+  - id: linux-sysmon-process-termination
+    product: linux
+    category: process_termination
+    groups: [sigma, linux, sysmon]
+    entry:
+      decoded_as: "sysmon-linux"
+      fields:
+        system.eventId: "^5$"
+
+  # Event ID 9 — Raw Access Read
+  - id: linux-sysmon-raw-access
+    product: linux
+    category: raw_access_thread
+    groups: [sigma, linux, sysmon]
+    entry:
+      decoded_as: "sysmon-linux"
+      fields:
+        system.eventId: "^9$"
+
+  # Event ID 11 — File Create
+  - id: linux-sysmon-file-event
+    product: linux
+    category: file_event
+    groups: [sigma, linux, sysmon]
+    entry:
+      decoded_as: "sysmon-linux"
+      fields:
+        system.eventId: "^11$"
+
+  # Event ID 16 — Service / config change
+  - id: linux-sysmon-service-config
+    product: linux
+    category: registry_event
+    groups: [sigma, linux, sysmon]
+    entry:
+      decoded_as: "sysmon-linux"
+      fields:
+        system.eventId: "^16$"
+
+  # Event ID 23 — File Delete
+  - id: linux-sysmon-file-delete
+    product: linux
+    category: file_delete
+    groups: [sigma, linux, sysmon]
+    entry:
+      decoded_as: "sysmon-linux"
+      fields:
+        system.eventId: "^23$"
+
+  # Fallback: product=linux + Sysmon-style rules chưa khớp category cụ thể
+  - id: linux-sysmon-fallback
+    product: linux
+    groups: [sigma, linux, sysmon]
+    entry:
+      decoded_as: "sysmon-linux"
+
+fields:
+  # --- System (từ decoder system.*) ---
+  EventID: system.eventId
+  EventId: system.eventId
+  Keywords: system.keywords
+  Level: system.level
+  Channel: system.channel
+  Opcode: system.opcode
+  Version: system.version
+  SystemTime: system.systemTime
+  EventRecordID: system.eventRecordID
+  ThreadID: system.threadID
+  Computer: system.computer
+  Task: system.task
+  ProcessID: system.processID
+
+  # --- EventData: Process Create / common (Event 1, 5, …) ---
+  Image: eventdata.image
+  CommandLine: eventdata.commandLine
+  CurrentDirectory: eventdata.currentDirectory
+  User: eventdata.user
+  ParentImage: eventdata.parentImage
+  ParentCommandLine: eventdata.parentCommandLine
+  ParentUser: eventdata.parentUser
+  ProcessGuid: eventdata.processGuid
+  ProcessId: eventdata.processId
+  ParentProcessGuid: eventdata.parentProcessGuid
+  ParentProcessId: eventdata.parentProcessId
+  LogonGuid: eventdata.logonGuid
+  LogonId: eventdata.logonId
+  TerminalSessionId: eventdata.terminalSessionId
+  IntegrityLevel: eventdata.integrityLevel
+  Hashes: eventdata.hashes
+  Company: eventdata.company
+  Product: eventdata.product
+  Description: eventdata.description
+  FileVersion: eventdata.fileVersion
+  OriginalFileName: eventdata.originalFileName
+  RuleName: eventdata.ruleName
+  UtcTime: eventdata.utcTime
+
+  # --- Event 3: Network connection ---
+  Protocol: eventdata.protocol
+  Initiated: eventdata.initiated
+  SourceIsIpv6: eventdata.sourceIsIpv6
+  SourceIp: eventdata.sourceIp
+  SourceHostname: eventdata.sourceHostname
+  SourcePort: eventdata.sourcePort
+  SourcePortName: eventdata.sourcePortName
+  DestinationIsIpv6: eventdata.destinationIsIpv6
+  # Decoder order is eventdata.DestinationIp (D hoa) — giữ đúng như decoder
+  DestinationIp: eventdata.DestinationIp
+  DestinationHostname: eventdata.destinationHostname
+  DestinationPort: eventdata.destinationPort
+  DestinationPortName: eventdata.destinationPortName
+
+  # Alias IP phổ biến trong Sigma
+  src_ip: eventdata.sourceIp
+  dst_ip: eventdata.DestinationIp
+  SourceIP: eventdata.sourceIp
+  DestinationIP: eventdata.DestinationIp
+
+  # --- Event 4: Service state ---
+  State: eventdata.state
+  SchemaVersion: eventdata.schemaVersion
+
+  # --- Event 9: Raw access ---
+  Device: eventdata.device
+
+  # --- Event 11: File create ---
+  TargetFilename: eventdata.targetFilename
+  TargetFileName: eventdata.targetFilename
+  CreationUtcTime: eventdata.creationUtcTime
+
+  # --- Event 16: Configuration change ---
+  Configuration: eventdata.configuration
+  ConfigurationFileHash: eventdata.configurationFileHash
+
+  # --- Event 23: File delete ---
+  IsExecutable: eventdata.isExecutable
+  Archived: eventdata.archived

@@ -6,7 +6,7 @@ logsource:
  definition: Đọc log của Sysmon
 detection:
  legit_parentImage:
-  Parent_Image|endswith: ['bash', '/bin/bash', '/usr/bin/bash', 'sh', '/bin/sh', '/usr/bin/sh', 'dash', '/bin/dash', '/usr/bin/dash', 'zsh', '/bin/zsh', '/usr/bin/zsh', 'ksh', '/bin/ksh', '/usr/bin/ksh', '/usr/bin/sudo', '/usr/bin/su']
+  ParentImage|endswith: ['bash', '/bin/bash', '/usr/bin/bash', 'sh', '/bin/sh', '/usr/bin/sh', 'dash', '/bin/dash', '/usr/bin/dash', 'zsh', '/bin/zsh', '/usr/bin/zsh', 'ksh', '/bin/ksh', '/usr/bin/ksh', '/usr/bin/sudo', '/usr/bin/su']
 
  selection:
   Image|endswith: ['bash', '/bin/bash', '/usr/bin/bash', 'sh', '/bin/sh', '/usr/bin/sh', 'dash', '/bin/dash', '/usr/bin/dash', 'zsh', '/bin/zsh', '/usr/bin/zsh', 'ksh', '/bin/ksh', '/usr/bin/ksh']

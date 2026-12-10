@@ -1,12 +1,13 @@
 title: Bash history tampering
 description: Phát hiện các lệnh làm thay đổi hoặc xóa lịch sử câu lệnh của bash
 logsource:
- product: linux
+  product: linux
 detection:
- keywords:
-  - "rm *bash_history"
-  - 'echo "" > *bash_history'
-  - "truncate -s0 *bash_history"
-  - "history -c"
-  - "history -w"
- condition: keywords 
+  selection:
+    CommandLine|contains:
+      - "rm *bash_history"
+      - 'echo "" > *bash_history'
+      - "truncate -s0 *bash_history"
+      - "history -c"
+      - "history -w"
+  condition: selection
