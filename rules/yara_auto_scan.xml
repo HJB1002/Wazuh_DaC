@@ -1,33 +1,33 @@
 <!-- Đặt trên Wazuh manager: /var/ossec/etc/rules/yara_scan_rules.xml -->
 <group name="yara_scan,">
-  <rule id="100500" level="0">
+  <rule id="101000" level="0">
     <decoded_as>json</decoded_as>
     <field name="yara_scan.type">\.+</field>
-    <description>Sự kiện quét YARA tự động</description>
+    <description>Sự kiện quét YARA</description>
   </rule>
 
-  <rule id="100501" level="12">
-    <if_sid>100500</if_sid>
+  <rule id="101001" level="12">
+    <if_sid>101000</if_sid>
     <field name="yara_scan.type">^match$</field>
     <description>YARA: rule $(yara_scan.rule) khớp trên $(yara_scan.endpoint.name): $(yara_scan.file.path)</description>
   </rule>
 
-  <rule id="100502" level="5">
-    <if_sid>100500</if_sid>
+  <rule id="101002" level="5">
+    <if_sid>101000</if_sid>
     <field name="yara_scan.type">^location$</field>
     <field name="yara_scan.status">^error$|^not_found$|^not_scanned$</field>
     <description>YARA: chưa quét được $(yara_scan.location) trên $(yara_scan.endpoint.name)</description>
   </rule>
 
-  <rule id="100503" level="7">
-    <if_sid>100500</if_sid>
+  <rule id="101003" level="7">
+    <if_sid>101000</if_sid>
     <field name="yara_scan.type">^endpoint$</field>
     <field name="yara_scan.status">^error$</field>
     <description>YARA: quét endpoint $(yara_scan.endpoint.name) không hoàn tất</description>
   </rule>
 
-  <rule id="100504" level="3">
-    <if_sid>100500</if_sid>
+  <rule id="101004" level="3">
+    <if_sid>101000</if_sid>
     <field name="yara_scan.type">^summary$</field>
     <description>YARA: xong lượt quét, $(yara_scan.match_count) kết quả khớp, $(yara_scan.endpoints_error) endpoint lỗi</description>
   </rule>
