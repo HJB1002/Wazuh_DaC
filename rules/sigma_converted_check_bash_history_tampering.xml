@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <group name="sigma,linux,">
   <rule id="110002" level="6">
     <!-- Sigma title: Bash history tampering | Sigma id: - | Author: - | Date: - | References: - | False positives: - | Converted with MilitiaCelestial from SigmaHQ (DRL 1.1) -->

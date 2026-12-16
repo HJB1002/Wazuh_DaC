@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <group name="sigma,linux,sysmon,">
   <rule id="110003" level="10">
     <!-- Sigma title: Check shell spawned from non-shell | Sigma id: - | Author: - | Date: - | References: - | False positives: - | Converted with MilitiaCelestial from SigmaHQ (DRL 1.1) -->
