@@ -1,0 +1,121 @@
+name: Convert Sigma rule to Wazuh rule
+
+on:
+  workflow_dispatch:
+    inputs:
+      sigma_file:
+        description: "Tên file Sigma trong thư mục sigma/sigma_rules/ (ví dụ: proc_creation_x.yml)"
+        required: true
+        type: string
+      sid:
+        description: "SID của rule Wazuh (dải 100100-119999)"
+        required: true
+        type: string
+      mapping_file:
+        description: "Tên file mapping overlay trong sigma/mapping/ (ví dụ: sysmon-linux.yaml). Để trống nếu không dùng overlay."
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  MC_REF: main
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    env:
+      # Input luôn đi qua biến môi trường, không ghi trực tiếp vào lệnh shell
+      SIGMA_FILE: ${{ inputs.sigma_file }}
+      SID: ${{ inputs.sid }}
+      MAPPING_FILE: ${{ inputs.mapping_file }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Kiểm tra file Sigma, mapping (nếu có), xác định tên đầu ra và kiểm tra trùng
+        run: |
+          FILE="$(basename "$SIGMA_FILE")"
+
+          if [ ! -f "sigma/sigma_rules/$FILE" ]; then
+            echo "::error::Không tìm thấy file sigma/sigma_rules/$FILE. Kiểm tra lại tên file (phân biệt hoa thường, có đuôi .yml hoặc .yaml)."
+            echo "Các file hiện có trong thư mục sigma/sigma_rules/:"
+            ls -1 sigma/sigma_rules/ 2>/dev/null || echo "(thư mục sigma/sigma_rules/ không tồn tại hoặc trống)"
+            exit 1
+          fi
+
+          NAME="${FILE%.*}"
+          OUT="rules/sigma_converted_${NAME}.xml"
+          REPORT="sigma/reports/${NAME}_report.md"
+
+          if [ -e "$OUT" ]; then
+            echo "::error::File $OUT đã tồn tại trong thư mục rules/. Dừng workflow để không ghi đè."
+            exit 1
+          fi
+
+          # Mapping overlay (tùy chọn)
+          MAPPING_ARGS=""
+          if [ -n "${MAPPING_FILE:-}" ]; then
+            MAP_BASENAME="$(basename "$MAPPING_FILE")"
+            MAP_PATH="sigma/mapping/$MAP_BASENAME"
+            if [ ! -f "$MAP_PATH" ]; then
+              echo "::error::Không tìm thấy file mapping $MAP_PATH."
+              echo "Các file hiện có trong thư mục sigma/mapping/:"
+              ls -1 sigma/mapping/ 2>/dev/null || echo "(thư mục sigma/mapping/ không tồn tại hoặc trống)"
+              exit 1
+            fi
+            MAPPING_ARGS="--mappings $MAP_PATH"
+            echo "Sử dụng mapping overlay: $MAP_PATH"
+          else
+            echo "Không dùng mapping overlay (built-in mapping của MilitiaCelestial)."
+          fi
+
+          mkdir -p sigma/reports
+
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          echo "REPORT=$REPORT" >> "$GITHUB_ENV"
+          echo "MAPPING_ARGS=$MAPPING_ARGS" >> "$GITHUB_ENV"
+
+      - name: Cài Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cài MilitiaCelestial
+        run: pip install "git+https://github.com/Franski6325/MilitiaCelestial.git@${MC_REF}"
+
+      - name: Dịch Sigma sang Wazuh XML
+        run: |
+          # shellcheck disable=SC2086
+          militiacelestial convert "sigma/sigma_rules/$FILE" \
+            -o "$OUT" \
+            --id-start "$SID" \
+            --format single \
+            --strict \
+            --report "$REPORT" \
+            $MAPPING_ARGS
+
+      - name: Commit và push lên nhánh hiện tại
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add "$OUT" "$REPORT"
+
+          if git diff --staged --quiet; then
+            echo "Không có thay đổi để commit."
+            exit 0
+          fi
+
+          if [ -n "${MAPPING_ARGS:-}" ]; then
+            COMMIT_MSG="Convert sigma/sigma_rules/$FILE to $OUT (SID $SID, mapping overlay) + report"
+          else
+            COMMIT_MSG="Convert sigma/sigma_rules/$FILE to $OUT (SID $SID) + report"
+          fi
+
+          git commit -m "$COMMIT_MSG"
+          git push origin "HEAD:$GITHUB_REF_NAME"
