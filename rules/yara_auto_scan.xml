@@ -9,26 +9,26 @@
   <rule id="101001" level="12">
     <if_sid>101000</if_sid>
     <field name="yara_scan.type">^match$</field>
-    <description>YARA: rule $(yara_scan.rule) khớp trên $(yara_scan.endpoint.name): $(yara_scan.file.path)</description>
+    <description>YARA Auto Scan: rule $(yara_scan.rule) khớp trên $(yara_scan.endpoint.name) - $(yara_scan.endpoint.host) : $(yara_scan.file.path)</description>
   </rule>
 
   <rule id="101002" level="5">
     <if_sid>101000</if_sid>
     <field name="yara_scan.type">^location$</field>
     <field name="yara_scan.status">^error$|^not_found$|^not_scanned$</field>
-    <description>YARA: chưa quét được $(yara_scan.location) trên $(yara_scan.endpoint.name)</description>
+    <description>YARA Auto Scan: chưa quét được $(yara_scan.location) trên $(yara_scan.endpoint.name) - $(yara_scan.endpoint.host)</description>
   </rule>
 
   <rule id="101003" level="7">
     <if_sid>101000</if_sid>
     <field name="yara_scan.type">^endpoint$</field>
     <field name="yara_scan.status">^error$</field>
-    <description>YARA: quét endpoint $(yara_scan.endpoint.name) không hoàn tất</description>
+    <description>YARA Auto Scan: quá trình quét endpoint $(yara_scan.endpoint.name) - $(yara_scan.endpoint.host) không hoàn tất</description>
   </rule>
 
   <rule id="101004" level="3">
     <if_sid>101000</if_sid>
     <field name="yara_scan.type">^summary$</field>
-    <description>YARA: xong lượt quét, $(yara_scan.match_count) kết quả khớp, $(yara_scan.endpoints_error) endpoint lỗi</description>
+    <description>YARA Auto Scan: hoàn thành lượt quét, $(yara_scan.endpoints_completed) endpoint được quét thành công, $(yara_scan.endpoints_error) endpoint lỗi</description>
   </rule>
 </group>
