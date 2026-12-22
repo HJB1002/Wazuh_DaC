@@ -1,4 +1,3 @@
-<!-- Đặt trên Wazuh manager: /var/ossec/etc/rules/yara_scan_rules.xml -->
 <group name="yara_scan,">
   <rule id="101000" level="0">
     <decoded_as>json</decoded_as>
@@ -11,7 +10,7 @@
     <field name="yara_scan.type">^match$</field>
     <description>YARA Auto Scan: rule $(yara_scan.rule) khớp trên $(yara_scan.endpoint.name) - $(yara_scan.endpoint.host) : $(yara_scan.file.path)</description>
   </rule>
-
+<!-- Không cần sử dụng các rule này nữa
   <rule id="101002" level="5">
     <if_sid>101000</if_sid>
     <field name="yara_scan.type">^location$</field>
@@ -31,4 +30,5 @@
     <field name="yara_scan.type">^summary$</field>
     <description>YARA Auto Scan: hoàn thành lượt quét, $(yara_scan.endpoints_completed) endpoint được quét thành công, $(yara_scan.endpoints_error) endpoint lỗi</description>
   </rule>
+  -->
 </group>
